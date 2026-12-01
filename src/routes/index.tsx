@@ -47,6 +47,17 @@ const TIER_FILTERS: Array<{ value: Tier | "all"; label: string }> = [
 
 const POLL_INTERVAL_MS = 2500;
 
+// Freelance/interim assignments: labelled by the backend scoring ("[i] freelance/interim").
+type WorkType = "all" | "employed" | "freelance";
+const WORK_TYPE_FILTERS: { value: WorkType; label: string }[] = [
+  { value: "all", label: "Alle" },
+  { value: "employed", label: "Vast" },
+  { value: "freelance", label: "Freelance" },
+];
+function isFreelance(job: { flags?: string[]; title: string }): boolean {
+  return (job.flags ?? []).some((f) => f.includes("freelance")) || /(freelance|interim)/i.test(job.title);
+}
+
 /** Dutch labels for the work arrangement shown in the card footer. */
 const REMOTE_LABEL: Record<string, string> = {
   onsite: "Op kantoor",
@@ -105,6 +116,7 @@ function App() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [showHidden, setShowHidden] = useState(false);
   const [showLowScore, setShowLowScore] = useState(false);
+  const [workType, setWorkType] = useState<WorkType>("all");
 
   useEffect(() => {
     try {
@@ -371,6 +383,7 @@ function App() {
         if (!showLowScore && (Number(l.score) || 0) < 3) return false;
         if (!showHidden && hidden.has(jobMatchKey(l))) return false;
         if (filterTier !== "all" && l.tier !== filterTier) return false;
+        if (workType !== "all" && isFreelance(l) !== (workType === "freelance")) return false;
         if (filterSite !== "all" && l.source_site !== filterSite) return false;
         if (q) {
           // Also match the source and ignore spaces, so "proleague" finds "Pro League".
@@ -388,7 +401,7 @@ function App() {
         if (an !== bn) return bn - an;
         return (Number(b.score) || 0) - (Number(a.score) || 0);
       });
-  }, [listings, query, filterTier, filterSite, hidden, showHidden, showLowScore]);
+  }, [listings, query, filterTier, filterSite, hidden, showHidden, showLowScore, workType]);
 
   const hiddenInView = useMemo(
     () => listings.filter((l) => hidden.has(jobMatchKey(l))).length,
@@ -559,6 +572,23 @@ function App() {
                     }`}
                   >
                     {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-1 rounded-lg border border-input bg-card p-1" aria-label="Soort werk">
+                {WORK_TYPE_FILTERS.map((w) => (
+                  <button
+                    key={w.value}
+                    onClick={() => setWorkType(w.value)}
+                    aria-pressed={workType === w.value}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                      workType === w.value
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {w.label}
                   </button>
                 ))}
               </div>
