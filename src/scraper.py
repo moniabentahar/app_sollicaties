@@ -193,6 +193,14 @@ SITE_URLS: dict[str, list[str]] = {
         "https://www.randstad.be/werknemers/jobs/q-marketing-manager/",
     ],
 
+    # Freelance-opdrachten (de kandidate is ook zelfstandig)
+    "freelancebe": [
+        "https://www.freelance.be/opdrachten/marketing-sales",
+        "https://www.freelance.be/opdrachten/communicatie",
+        "https://www.freelance.be/opdrachten/sport-recreatie",
+        "https://www.freelance.be/opdrachten/interim-management",
+    ],
+
     # Sportorganisaties (eigen vacaturepagina) — sponsoring/sportmarketing
     "proleague": [
         "https://www.proleague.be/vacatures",
@@ -273,6 +281,7 @@ _SITE_FETCHER_OVERRIDES: dict[str, str] = {
     "linkedin": "stealth",  # guest API passes bot checks with browser fingerprint
     "indeed": "stealth",    # rendered page carries the job JSON; needs a real browser
     "stepstone": "stealth",
+    "freelancebe": "stealth",  # Next.js: assignments are rendered client-side
 }
 
 # Indeed is searched on a focused set of high-yield marketing/comms terms (each is
@@ -337,6 +346,11 @@ _LINKEDIN_FIELD_TERMS = (
     "social media manager", "digital marketing", "growth manager",
     "campaign manager", "event manager", "employer branding",
     "sponsorship manager", "partnership manager", "pr manager",
+    # "partnership manager" misses "Lead Sports Partnerships"; broader terms:
+    "partnerships", "sponsoring", "sports marketing",
+    # Freelance/interim assignments (the candidate is also self-employed)
+    "freelance marketing", "freelance communicatie", "freelance partnerships",
+    "interim marketing manager",
 )
 
 # Executive-search / recruitment firms the candidate wants covered. Most have

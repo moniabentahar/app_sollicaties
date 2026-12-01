@@ -105,6 +105,11 @@ def _is_task_domain_text(text: str) -> bool:
 # so small towns count as Belgium too. Dutch postcodes ("1012 AB ...") excluded.
 _BE_POSTCODE = _re.compile(r"^\s*(?:b-?\s?)?[1-9]\d{3}\s+(?![a-z]{2}\b)[a-zà-ÿ]", _re.I)
 
+# Freelance/interim assignments (the candidate is also self-employed): labelled
+# so they stand out in the list; no score effect.
+_FREELANCE_TITLE_TERMS = frozenset({"freelance", "freelancer", "interim", "zelfstandige", "ad interim"})
+_FREELANCE_SOURCES = frozenset({"freelancebe", "mindsandmore"})
+
 # Seniority, judged on the TITLE. The candidate has 15+ years and leads teams,
 # so manager/head/director roles rank above specialist- and coordinator-level ones.
 _SENIOR_TITLE_TERMS = frozenset({
@@ -186,6 +191,8 @@ def score_listing(listing: JobListing) -> ScoredListing:
 
     # --- Title / domain match (marketing, sponsorship, partnership) ---
     title_norm = _norm(listing.title)
+    if listing.source_site in _FREELANCE_SOURCES or _has_word(title_norm, _FREELANCE_TITLE_TERMS):
+        flags.append("[i] freelance/interim")
     is_domain = (
         _has(title_norm, TARGET_TITLES)
         or _has(title_norm, _DOMAIN_TITLE_TERMS)

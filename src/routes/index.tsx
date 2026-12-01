@@ -374,7 +374,8 @@ function App() {
         if (filterSite !== "all" && l.source_site !== filterSite) return false;
         if (q) {
           // Also match the source and ignore spaces, so "proleague" finds "Pro League".
-          const hay = `${l.title} ${l.company} ${l.location ?? ""} ${l.source_site ?? ""}`.toLowerCase();
+          // Flags too, so searching "freelance" lists every freelance/interim assignment.
+          const hay = `${l.title} ${l.company} ${l.location ?? ""} ${l.source_site ?? ""} ${(l.flags ?? []).join(" ")}`.toLowerCase();
           const squash = (s: string) => s.replace(/\s+/g, "");
           if (!hay.includes(q) && !squash(hay).includes(squash(q))) return false;
         }

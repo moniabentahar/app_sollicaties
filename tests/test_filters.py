@@ -326,3 +326,17 @@ class TestSalesTitlesNotTaskDomain:
         text = "Marketing, merk, campagnes, content en events zijn deel van je job."
         scored = score_listing(_listing(title="Founding Sales", description_summary=text))
         assert "[+] marketing in takenpakket" not in scored.flags
+
+
+class TestFreelanceLabel:
+    def test_freelance_title_is_labelled_and_scores_strong(self):
+        scored = score_listing(_listing(title="Lead Sports Partnerships (Freelance)", location="Brussel, België"))
+        assert "[i] freelance/interim" in scored.flags
+        assert scored.tier == TIER_STRONG
+
+    def test_freelance_platform_source_is_labelled(self):
+        scored = score_listing(_listing(title="Digital Marketing Communication consultant", source_site="freelancebe"))
+        assert "[i] freelance/interim" in scored.flags
+
+    def test_regular_job_has_no_freelance_label(self):
+        assert "[i] freelance/interim" not in score_listing(_listing(title="Marketing Manager")).flags
