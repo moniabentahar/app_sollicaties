@@ -66,30 +66,40 @@ function fromStore(key: string): string {
 // Backend location. The PC backend is reached through a Cloudflare quick tunnel
 // whose URL changes whenever it restarts (e.g. after a PC reboot). The watchdog
 // publishes the current URL to this public gist, so the app always discovers the
-// live backend automatically — no manual setup, ever. A value set in the in-app
-// "Backend instellen" form still wins (manual override), then the build-time env,
-// then the gist, then a last-resort default.
+// live backend automatically — no manual setup, ever. A fixed (non-tunnel) address
+// set in the in-app "Backend instellen" form or the build-time env wins; tunnel
+// addresses there are ignored, since only the gist knows the live one.
 const BACKEND_URL_SOURCE =
   "https://gist.githubusercontent.com/moniabentahar/7684501d6354213b227c6bcbd84ea19d/raw/backend.txt"
 const DEFAULT_BACKEND = "https://talking-gen-districts-evidence.trycloudflare.com"
 
 let _basePromise: Promise<string> | null = null
 
+// Quick-tunnel addresses (trycloudflare.com) die whenever the tunnel restarts,
+// so one saved by hand must never outrank the live address in the gist.
+function isEphemeralTunnel(url: string): boolean {
+  return /\.trycloudflare\.com|\.loca\.lt/i.test(url)
+}
+
+function clearOverride(): void {
+  try {
+    window.localStorage.removeItem("apiBaseUrl")
+  } catch {
+    /* ignore */
+  }
+}
+
 async function resolveBase(): Promise<string> {
   let override = fromStore("apiBaseUrl")
   // A stale manual override pointing at the old localtunnel host would shadow the
   // auto-discovery forever (localtunnel is retired). Clear + ignore it so the gist wins.
-  if (override.includes("loca.lt")) {
-    try {
-      window.localStorage.removeItem("apiBaseUrl")
-    } catch {
-      /* ignore */
-    }
+  if (isEphemeralTunnel(override)) {
+    clearOverride()
     override = ""
   }
   if (override) return override.replace(/\/+$/, "")
   const envBase = import.meta.env.VITE_API_BASE_URL
-  if (envBase) return envBase.replace(/\/+$/, "")
+  if (envBase && !isEphemeralTunnel(envBase)) return envBase.replace(/\/+$/, "")
   try {
     const res = await fetch(`${BACKEND_URL_SOURCE}?t=${Date.now()}`, { cache: "no-store" })
     if (res.ok) {
@@ -129,6 +139,8 @@ async function apiFetch(path: string, init: RequestInit = {}): Promise<Response>
   } catch {
     /* network error — fall through to rediscovery */
   }
+  // The current address is dead: drop any hand-set address and re-read the gist.
+  clearOverride()
   _basePromise = null
   const fresh = await getBase()
   return fetch(`${fresh}${path}`, withHeaders)
