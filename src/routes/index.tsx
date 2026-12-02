@@ -260,9 +260,14 @@ function App() {
         setScanning(false);
         toast.info("Er loopt al een scan.");
       }
-    } catch {
+    } catch (err) {
       setScanning(false);
-      toast.error("Scan kon niet starten.");
+      // Show the reason, so a failure can be diagnosed from a screenshot.
+      const reason = err instanceof Error ? err.message : String(err);
+      toast.error("Scan kon niet starten.", {
+        description: `${reason}. Staat je PC aan en is de backend actief?`,
+        duration: 12000,
+      });
     }
   }
 

@@ -178,7 +178,7 @@ export const api = {
   async runScan(): Promise<"started" | "already-running"> {
     const res = await apiFetch("/api/scan/run", { method: "POST", headers: TUNNEL_HEADERS })
     if (res.status === 409) return "already-running"
-    if (!res.ok) throw new Error("scan failed to start")
+    if (!res.ok) throw new Error(`Backend antwoordde ${res.status} (${await getBase()})`)
     return "started"
   },
 
